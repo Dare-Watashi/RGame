@@ -352,6 +352,12 @@ library(tcltk)
                 if(is.na(enemies[i, "atk"])) next
                 if(enemies[i, "move_cooldown"] == 0) {
                     player$hp <<- player$hp - enemies[i, "atk"] - weapons_melee$damage[weapons_melee$name == enemies[i, "weapon"]]
+                    if(runif(1, 0, 100) < weapons_melee[weapons_melee$name == enemies[i, "weapon"], "knockback_chance"]){
+                        player$y <<- player$y + (player$y - enemies[i, "y"])
+                        player$x <<- player$x + (player$x - enemies[i, "x"])
+
+                    }
+                    
                     b_print_player_hp <<- TRUE
                     enemies[i, "move_cooldown"] <<- enemies[i, "max_move_cooldown"]
                 }
@@ -427,7 +433,19 @@ library(tcltk)
             enemies[hit_area, "hp"] <<- enemies[hit_area, "hp"] - (weapons_melee[weapons_melee$name == player$weapon, "damage"] + player$atk)
             enemies_hp_to_show[hit_area] <<- 1
 
+
             if(any(enemies_hp_to_show == 1)) {
+                if(runif(1, 0, 100) < weapons_melee[weapons_melee$name == player$weapon, "knockback_chance"]){
+                    enemies_map[enemies[hit_area, "y"], enemies[hit_area, "x"]] <<- 0
+
+                    enemies[hit_area, "y"] <<- enemies[hit_area, "y"] + (enemies[hit_area, "y"] - player$y)
+                    enemies[hit_area, "x"] <<- enemies[hit_area, "x"] + (enemies[hit_area, "x"] - player$x)
+
+                    for(i in 1:nrow(enemies)){
+                        if(enemies[i, "y"] %in% enemies[hit_area, "y"] && enemies[i, "x"] %in% enemies[hit_area, "x"]) enemies_map[enemies[i, "y"], enemies[i, "x"]] <<- i
+                    }
+                }
+
                 player$awareness <<- player$awareness + sum(enemies[enemies$hp <= 0, "awareness"])            
                 enemies_map[enemies[enemies$hp <= 0, "y"], enemies[enemies$hp <= 0, "x"]] <<- 0
                 b_print_enemy_hp <<- TRUE
@@ -1337,7 +1355,7 @@ library(tcltk)
         b_print_enemy_hp <- FALSE
     }
 
-    { # ---PLAYER---d
+    { # ---PLAYER---
         player <- list(
             y = SINGLE_ROOM_H * start_y + OFFSET + SINGLE_ROOM_H/2,
             x = SINGLE_ROOM_W * start_x + OFFSET + SINGLE_ROOM_W/2,
@@ -1348,7 +1366,7 @@ library(tcltk)
             awareness = 0,
             max_awareness = 100,
             atk = 15,
-            weapon = "Sword",
+            weapon = "Hammer",
             atk_cooldown = 0
         )
         b_print_player_hp <- TRUE
