@@ -26,7 +26,8 @@ library(tcltk)
     tkbind(CONTROLLER, "<KeyPress-Down>", function(){ current_key <<-"down"})           # Bind the down arrow key to set current_key to "down"
     tkbind(CONTROLLER, "<KeyPress-p>", function(){ current_key <<-"p"})                 # Bind the 'p' key to set current_key to "p"
     tkbind(CONTROLLER, "<KeyPress-r>", function(){ current_key <<-"r"})                 # Bind the 'r' key to set current_key to "r"
-    tkbind(CONTROLLER, "<KeyPress-Return>", function(){ current_key <<-"enter"})                 # Bind the 'r' key to set current_key to "r"
+    tkbind(CONTROLLER, "<KeyPress-Return>", function(){ current_key <<-"enter"})        # Bind the 'r' key to set current_key to "r"
+    tkbind(CONTROLLER, "<KeyPress-i>", function(){ current_key <<-"i"})                 # Bind the 'i' key to set current_key to "i"
 
     # clearing
     tkbind(CONTROLLER, "<KeyRelease-w>", function(){ current_key <<- " "})
@@ -41,6 +42,7 @@ library(tcltk)
     tkbind(CONTROLLER, "<KeyRelease-p>", function(){ current_key <<- " "})
     tkbind(CONTROLLER, "<KeyRelease-r>", function(){ current_key <<- " "})
     tkbind(CONTROLLER, "<KeyRelease-Return>", function(){ current_key <<- " "})
+    tkbind(CONTROLLER, "<KeyRelease-i>", function(){ current_key <<- " "})
 }
 
 { # ---FUNCTIONS---
@@ -245,7 +247,8 @@ library(tcltk)
                 "down" = {perform_attack(1, 0); current_key <<- " "},
                 "r" = {regen_hp()},
                 "q" = {running <<- FALSE},
-                "enter" = {debug_loop(); current_key <<- " "}
+                "enter" = {debug_loop(); current_key <<- " "},
+                "i" = {get_player_weapon_data()}
             )
             # current_key <<- " "
         }
@@ -472,27 +475,35 @@ library(tcltk)
 
     { # ---SIDE DATA FUNCTIONS---
         get_player_hp_bar <- function() {
-            hp_bar <- paste(rep(COLOUR_PALETTE["█"], player$hp/5), collapse = "")
+            hp_bar <- paste(player$hp, "/", player$max_hp, paste(rep(COLOUR_PALETTE["█"], player$hp/5), collapse = ""), sep = "")
             hp_bar <- paste(hp_bar, paste(rep(COLOUR_PALETTE["░"], player$max_hp/5 - player$hp/5), collapse = ""), sep = "")
             return(hp_bar)
         }
         get_player_sanity_bar <- function() {
-            sanity_bar <- paste(rep(COLOUR_PALETTE["█s"], player$sanity/5), collapse = "")
+            sanity_bar <- paste(player$sanity, "/", player$max_sanity, paste(rep(COLOUR_PALETTE["█s"], player$sanity/5), collapse = ""), sep = "")
             sanity_bar <- paste(sanity_bar, paste(rep(COLOUR_PALETTE["░s"], player$max_sanity/5 - player$sanity/5), collapse = ""), sep = "")
             return(sanity_bar)
         }
         get_player_awareness_bar <- function() {
-            awareness_bar <- paste(rep(COLOUR_PALETTE["█a"], player$awareness/5), collapse = "")
+            awareness_bar <- paste(player$awareness, "/", player$max_awareness, paste(rep(COLOUR_PALETTE["█a"], player$awareness/5), collapse = ""), sep = "")
             awareness_bar <- paste(awareness_bar, paste(rep(COLOUR_PALETTE["░a"], player$max_awareness/5 - player$awareness/5), collapse = ""), sep = "")
             return(awareness_bar)
 
         }
 
+        get_player_weapon_data <- function(){
+            weapon <- weapons_melee[weapons_melee$name == player$weapon, ]
+            cat("\033[H\n\033[70Cweapon: ", weapon$name, "\n")
+            cat("\033[70Cdamage: ", weapon$damage, " +player's atk: ", player$atk, "\n")
+            cat("\033[70Crange: ", weapon$range, "\n")
+            cat("\033[70Ccooldown: ", weapon$cooldown, "\n")
+            cat("\033[70Cknockback: ", weapon$knockback, "\n")
+        }
+
         get_enemy_hp_bar <- function(i) {
             hp_bar <- ""
             if((i > 0) && (!is.na(enemies[i, "hp"])) && (enemies[i, "hp"] > 0)){
-                cat(enemies[i, "hp"])
-                hp_bar <- paste(rep(COLOUR_PALETTE["█"], enemies[i, "hp"]%/%5), collapse = "")
+                hp_bar <- paste(enemies[i, "hp"], "/", enemies[i, "max_hp"], paste(rep(COLOUR_PALETTE["█"], enemies[i, "hp"]%/%5), collapse = ""), sep = "")
                 hp_bar <- paste(hp_bar, paste(rep(COLOUR_PALETTE["░"], enemies[i, "max_hp"]%/%5 - enemies[i, "hp"]%/%5), collapse = ""), sep = "")
                 return(hp_bar)
             }
@@ -533,8 +544,8 @@ library(tcltk)
             if(b_print_enemy_hp) {
                 for(i in length(enemies_hp_to_show):1) {
                     if(enemies_hp_to_show[i] != -1) {
-                        hp_bar <- get_enemy_hp_bar(i)
                         cat("\033[35C")
+                        hp_bar <- get_enemy_hp_bar(i)
                         cat("Enemy HP: ", hp_bar, "\n")
                     }
                     if(enemies_hp_to_show[i] == 0){
