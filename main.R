@@ -239,10 +239,10 @@ library(tcltk)
                 "s" = {player_move(1, 0)},
                 "d" = {player_move(0, 1)},
                 "a" = {player_move(0, -1)},
-                "left" = {slash_sword(0, -1); current_key <<- " "},
-                "right" = {slash_sword(0, 1); current_key <<- " "},
-                "up" = {slash_sword(-1, 0); current_key <<- " "},
-                "down" = {slash_sword(1, 0); current_key <<- " "},
+                "left" = {perform_attack(0, -1); current_key <<- " "},
+                "right" = {perform_attack(0, 1); current_key <<- " "},
+                "up" = {perform_attack(-1, 0); current_key <<- " "},
+                "down" = {perform_attack(1, 0); current_key <<- " "},
                 "r" = {regen_hp()},
                 "q" = {running <<- FALSE},
                 "enter" = {debug_loop(); current_key <<- " "}
@@ -253,12 +253,20 @@ library(tcltk)
 
     { # ---ENEMY FUNCTIONS---
 
+        get_random_weapon <- function() {
+            return(sample(weapons_melee$name, 1))
+        }
+
         get_enemy_data <- function(type, x, y) {
-            switch(type,
-                "x" = data.frame(symbol = world_map[y, x], y = y, x = x, move_cooldown = 0, max_move_cooldown = 5, hp = 100, max_hp = 100, atk = 1, awareness = 5),
-                "X" = data.frame(symbol = world_map[y, x], y = y, x = x, move_cooldown = 0, max_move_cooldown = 5, hp = 150, max_hp = 150, atk = 2, awareness = 15),
-                "B" = data.frame(symbol = world_map[y, x], y = y, x = x, move_cooldown = 0, max_move_cooldown = 10, hp = 200, max_hp = 200, atk = 3, awareness = 25)
+            weapon_type <- get_random_weapon()
+            weapon_to_cooldown <- weapons_melee[weapons_melee$name == weapon_type, "cooldown"]
+            
+            enemy_data <- switch(type,
+                "x" = data.frame(max_move_cooldown = weapon_to_cooldown, hp = 100, max_hp = 100, atk = 1, awareness = 5, weapon = weapon_type),
+                "X" = data.frame(max_move_cooldown = weapon_to_cooldown, hp = 150, max_hp = 150, atk = 2, awareness = 15, weapon = weapon_type),
+                "B" = data.frame(max_move_cooldown = weapon_to_cooldown, hp = 200, max_hp = 200, atk = 3, awareness = 25, weapon = weapon_type)
             )
+            data.frame(symbol = world_map[y, x], y = y, x = x, move_cooldown = 0, enemy_data)
         }
 
         get_enemies_from_world_map <- function() {
@@ -340,13 +348,14 @@ library(tcltk)
             for(i in enemies_map[dist_map == 1 & enemies_map != 0]) {
                 if(is.na(enemies[i, "atk"])) next
                 if(enemies[i, "move_cooldown"] == 0) {
-                    player$hp <<- player$hp - enemies[i, "atk"]
+                    player$hp <<- player$hp - enemies[i, "atk"] - weapons_melee$damage[weapons_melee$name == enemies[i, "weapon"]]
                     b_print_player_hp <<- TRUE
+                    enemies[i, "move_cooldown"] <<- enemies[i, "max_move_cooldown"]
                 }
             }
         }
     }
-        
+    
 
     { # ---PLAYER FUNCTIONS---
         # player sense aura - distance from player to all cells in 7 cells radius for Enemy pathfinding
@@ -398,23 +407,29 @@ library(tcltk)
             }
         }
 
-        slash_sword <- function(y_offset, x_offset) {
-            sword_slash <<- c(y_offset, x_offset)
-            for(i in 1:(nrow(enemies))) {
-                if(is.na(enemies[i, "y"]) || is.na(enemies[i, "x"])) {
-                    next
-                }
-                if(enemies[i, "y"] == player$y + sword_slash[1] && enemies[i, "x"] == player$x + sword_slash[2]) {
-                    enemies[i, "hp"] <<- enemies[i, "hp"] - player$atk
-                    if(enemies[i, "hp"] <= 0) {
-                        enemies_map[enemies[i, "y"], enemies[i, "x"]] <<- 0
-                        player$awareness <<- player$awareness + enemies[i, "awareness"]
-                    }
-                    enemies_hp_to_show[i] <<- TRUE
-                    print_enemy_hp <<- TRUE
-                    break
-                }
+        perform_attack <- function(y_offset, x_offset) {
+            if(player$atk_cooldown > 0) {
+                player$atk_cooldown <<- player$atk_cooldown - 1
+                return()
             }
+            player$atk_cooldown <<- weapons_melee[weapons_melee$name == player$weapon, "cooldown"]
+            sword_slash <<- c(y_offset, x_offset)
+
+            #cat("\033[2J\033[H")
+            #player$weapon <<- "Fists"
+#           print(ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][,1])
+#           print(ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][,2])
+#           sys.exit()
+            hit_area <- (enemies$y %in% (player$y + ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][, 1] + y_offset)) & (enemies$x %in% (player$x + ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][, 2] + x_offset))
+            enemies[hit_area, "hp"] <<- enemies[hit_area, "hp"] - (weapons_melee[weapons_melee$name == player$weapon, "damage"] + player$atk)
+            enemies_hp_to_show[hit_area] <<- 1
+
+            if(any(enemies_hp_to_show == 1)) {
+                player$awareness <<- player$awareness + sum(enemies[enemies$hp <= 0, "awareness"])            
+                enemies_map[enemies[enemies$hp <= 0, "y"], enemies[enemies$hp <= 0, "x"]] <<- 0
+                b_print_enemy_hp <<- TRUE
+            }
+
             sword_visibility <<- TRUE
         }
 
@@ -447,7 +462,7 @@ library(tcltk)
 
         check_map_passed <- function(viewport) {
             if(world_map[player$y, player$x] == "_"){
-                print_enemy_hp <<- FALSE
+                b_print_enemy_hp <<- FALSE
                 b_print_player_hp <<- TRUE
                 return(TRUE)
             }
@@ -492,6 +507,8 @@ library(tcltk)
             # print debug data - printed at column 70
             cat("\033[H\033[70C")
             cat("FPS: ", round(1/current_time_diff, 0), "\n")
+            cat("\033[70C")
+            cat("[ENTER] Debug Mode | [I] Inventory | [P] Pause")
 
             # player and enemies data - printed at column 15
             if(b_print_player_hp) {
@@ -513,7 +530,7 @@ library(tcltk)
                 b_print_player_awareness <<- FALSE
             } else cat("\n")
      
-            if(print_enemy_hp) {
+            if(b_print_enemy_hp) {
                 for(i in length(enemies_hp_to_show):1) {
                     if(enemies_hp_to_show[i] != -1) {
                         hp_bar <- get_enemy_hp_bar(i)
@@ -521,11 +538,11 @@ library(tcltk)
                         cat("Enemy HP: ", hp_bar, "\n")
                     }
                     if(enemies_hp_to_show[i] == 0){
-                        enemies_hp_to_show[i] <<- enemies_hp_to_show[-i]
-                        enemies[i, ] <<- enemies[-i, ]
+                        enemies_hp_to_show <<- enemies_hp_to_show[-i]
+                        enemies <<- enemies[-i, ]
                     }
                 }
-                print_enemy_hp <<- FALSE
+                b_print_enemy_hp <<- FALSE
             }
             #cat("\033[H\033[45C")
             #cat("Debug time: ", difftime(end_debug_time, start_debug_time, units = "sec")*1000, "ms\n")
@@ -548,7 +565,13 @@ library(tcltk)
 
         draw_sword <- function(viewport) {
             if(sword_visibility) {
-                viewport[sword_slash[1] + OFFSET + 1, sword_slash[2] + OFFSET + 1] <- "/"
+                a <- c(sword_slash[] + c(OFFSET, OFFSET) + c(1, 1))
+                b <- ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]]
+                coords <- t(a + t(b)) # R by default add by cols so we transpose matrix to add to y,x y,x y,x not y,y y,y y,x x,x x,x
+                
+                viewport[coords][viewport[coords] == " "] <- "/"
+
+                #viewport[coords] <- "/"
                 sword_visibility <<- FALSE
             }
             return(viewport)
@@ -649,7 +672,7 @@ library(tcltk)
             type <- readline(prompt = "\ttype (wall [w], floor [f], enemy [x, X, B], door [[], ]], awareness chest [a, A]): ")
             
             # checking the input without trailing whitespace
-            if(trimws(type) %in% c("w", "f", "x", "X", "B", "[]", "]", "a", "A")){
+            if(trimws(type) %in% c("w", "f", "[]", "]", "a", "A")){
                 posy <- readline(prompt = "\tposy (relative to player): ")
                 posx <- readline(prompt = "\tposx (relative to player): ")
                 switch(trimws(type),
@@ -663,6 +686,12 @@ library(tcltk)
                     "a" = {world_map[player$y + as.numeric(posx), player$x + as.numeric(posy)] <<- "a"},
                     "A" = {world_map[player$y + as.numeric(posx), player$x + as.numeric(posy)] <<- "A"}
                 )
+            }
+            if(trimws(type) %in% c("x", "X", "B")){
+                posy <- readline(prompt = "\tposy (relative to player): ")
+                posx <- readline(prompt = "\tposx (relative to player): ")
+                world_map[player$y + as.numeric(posx), player$x + as.numeric(posy)] <<- trimws(type)
+                enemies[nrow(enemies) + 1, ] <<- get_enemy_data(trimws(type), player$y + as.numeric(posx), player$x + as.numeric(posy))
             }
         }
 
@@ -1190,7 +1219,7 @@ library(tcltk)
                         .................../
                         .................../
                         .................../
-                        .................../
+                        .........x........./
                         .................../
                         .................../
                         ......#.....#....../
@@ -1230,7 +1259,7 @@ library(tcltk)
                     rooms_selection_list[[length(rooms_selection_list) + 1]] <- room_matrix
                 }
 
-                for (room_template in special_rooms) {
+                    for (room_template in special_rooms) {
                     # Step by step processing using |> pipe
                     room_template <- room_template |>
                         gsub(pattern = "[[:space:]]", replacement = "") |> # 1. Removes all spaces, tabs and newlines
@@ -1252,6 +1281,31 @@ library(tcltk)
         }
     }
 
+    { # ---ITEMS---
+        weapons_melee <- data.frame(
+            name = character(),
+            damage = integer(),
+            range = integer(),
+            cooldown = integer(),
+            knockback_chance = integer()
+        )
+        
+        # Add default weapon
+        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Fists", damage = 0, range = 1, cooldown = 2, knockback_chance = 0)
+        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Sword", damage = 9, range = 2, cooldown = 4, knockback_chance = 15)
+        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Axe", damage = 20, range = 3, cooldown = 5, knockback_chance = 25)
+        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Hammer", damage = 20, range = 3, cooldown = 6, knockback_chance = 50)
+
+        ranges <- list(matrix(c(0, 0), ncol = 2, byrow = TRUE),
+                        matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0), ncol = 2, byrow = TRUE),
+                        matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 2, 0, 0, 2, -2, 0, 0, -2), ncol = 2, byrow = TRUE))
+        #ranges <- list(list(c(0, 0)), list(c(0, 1), c(0, -1), c(1, 0), c(-1, 0)),
+        #            list(c(1, 1), c(1, -1), c(-1, 1), c(-1, -1), c(2, 0), c(0, 2), c(-2, 0), c(0, -2)))
+
+        #print(ranges[[2]][[3]][[2]])
+        #sys.exit()
+    }
+
     { # ---NPCs---
         enemies <- data.frame(
             symbol = character(),
@@ -1262,7 +1316,8 @@ library(tcltk)
             hp = integer(),
             max_hp = integer(),
             atk = integer(),
-            awareness = integer()
+            awareness = integer(),
+            weapon = character()
         )
 
         enemies_map <- matrix(0, nrow = nrow(world_map), ncol = ncol(world_map))
@@ -1271,7 +1326,7 @@ library(tcltk)
         b_print_enemy_hp <- FALSE
     }
 
-    { # ---PLAYER---
+    { # ---PLAYER---d
         player <- list(
             y = SINGLE_ROOM_H * start_y + OFFSET + SINGLE_ROOM_H/2,
             x = SINGLE_ROOM_W * start_x + OFFSET + SINGLE_ROOM_W/2,
@@ -1281,7 +1336,9 @@ library(tcltk)
             max_sanity = 100,
             awareness = 0,
             max_awareness = 100,
-            atk = 15
+            atk = 15,
+            weapon = "Sword",
+            atk_cooldown = 0
         )
         b_print_player_hp <- TRUE
         b_print_player_sanity <- TRUE
