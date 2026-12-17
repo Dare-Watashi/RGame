@@ -416,26 +416,63 @@ library(tcltk)
             }
         }
 
+        { # Weapon mod functions
+            get_player_atk_cooldown <- function() {
+                if(player$weapon_mod[1] == "cd"){
+                    return(weapons_melee[weapons_melee$name == player$weapon, "cooldown"] * player$weapon_mod[[2]]);
+                }
+                return(weapons_melee[weapons_melee$name == player$weapon, "cooldown"]);
+            }
+
+            get_player_attack_offset <- function(y_offset, x_offset){
+                if(player$weapon_mod[[1]] == "offset"){
+                    return(c(y_offset, x_offset) + unlist(player$weapon_mod[2]))
+                }
+                return(c(y_offset, x_offset))
+            }
+
+            get_player_range <- function(){
+                if(player$weapon_mod[[1]] == "range"){
+                    return(min(max(weapons_melee[weapons_melee$name == player$weapon, "range"] + player$weapon_mod[[2]], 1), 4))
+                }
+                return(weapons_melee[weapons_melee$name == player$weapon, "range"])
+            }
+
+            get_player_weapon_dmg <- function() {
+                if(player$weapon_mod[[1]] == "dmg"){
+                    return(weapons_melee[weapons_melee$name == player$weapon, "damage"] * player$weapon_mod[[2]])
+                }
+                return(weapons_melee[weapons_melee$name == player$weapon, "damage"])
+            }
+
+            get_player_weapon_knockback <- function() {
+                if(player$weapon_mod[[1]] == "knockback_chance"){
+                    return(weapons_melee[weapons_melee$name == player$weapon, "knockback_chance"] + player$weapon_mod[[2]])
+                }
+                return(weapons_melee[weapons_melee$name == player$weapon, "knockback_chance"])
+            }
+        }
+
         perform_attack <- function(y_offset, x_offset) {
             if(player$atk_cooldown > 0) {
                 player$atk_cooldown <<- player$atk_cooldown - 1
                 return()
             }
-            player$atk_cooldown <<- weapons_melee[weapons_melee$name == player$weapon, "cooldown"]
-            sword_slash <<- c(y_offset, x_offset)
+            player$atk_cooldown <<- get_player_atk_cooldown()
+            sword_slash <<- get_player_attack_offset(y_offset, x_offset)
 
             #cat("\033[2J\033[H")
-            #player$weapon <<- "Fists"
-#           print(ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][,1])
-#           print(ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][,2])
-#           sys.exit()
-            hit_area <- (enemies$y %in% (player$y + ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][, 1] + y_offset)) & (enemies$x %in% (player$x + ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]][, 2] + x_offset))
-            enemies[hit_area, "hp"] <<- enemies[hit_area, "hp"] - (weapons_melee[weapons_melee$name == player$weapon, "damage"] + player$atk)
+            #print(ranges[[get_player_range()]][, 1])
+            #print(ranges[[get_player_range()]][, 1] + get_player_attack_offset(y_offset, x_offset)[1])
+            #sys.exit()
+
+            hit_area <- (enemies$y %in% (player$y + ranges[[get_player_range()]][, 1] + get_player_attack_offset(y_offset, x_offset)[1])) & (enemies$x %in% (player$x + ranges[[get_player_range()]][, 2] + get_player_attack_offset(y_offset, x_offset)[2]))
+            enemies[hit_area, "hp"] <<- enemies[hit_area, "hp"] - (get_player_weapon_dmg() + player$atk)
             enemies_hp_to_show[hit_area] <<- 1
 
 
             if(any(enemies_hp_to_show == 1)) {
-                if(runif(1, 0, 100) < weapons_melee[weapons_melee$name == player$weapon, "knockback_chance"]){
+                if(runif(1, 0, 100) < get_player_weapon_knockback()){
                     enemies_map[enemies[hit_area, "y"], enemies[hit_area, "x"]] <<- 0
 
                     enemies[hit_area, "y"] <<- enemies[hit_area, "y"] + (enemies[hit_area, "y"] - player$y)
@@ -512,10 +549,11 @@ library(tcltk)
         get_player_weapon_data <- function(){
             weapon <- weapons_melee[weapons_melee$name == player$weapon, ]
             cat("\033[H\n\033[70Cweapon: ", weapon$name, "\n")
-            cat("\033[70Cdamage: ", weapon$damage, " +player's atk: ", player$atk, "\n")
+            cat("\033[70Cdamage: ", weapon$damage, (if(player$weapon_mod[[1]]=="dmg") (paste("[+", weapon$damage * player$weapon_mod[[2]] - weapon$damage, "]", sep="")) else ""), "+player's atk: ", player$atk, "\n")
             cat("\033[70Crange: ", weapon$range, "\n")
             cat("\033[70Ccooldown: ", weapon$cooldown, "\n")
             cat("\033[70Cknockback: ", weapon$knockback, "\n")
+            cat("\033[70Cmod: ", player$weapon_mod[[1]], ": ", player$weapon_mod[[2]], "\n")
         }
 
         get_enemy_hp_bar <- function(i) {
@@ -595,7 +633,7 @@ library(tcltk)
         draw_sword <- function(viewport) {
             if(sword_visibility) {
                 a <- c(sword_slash[] + c(OFFSET, OFFSET) + c(1, 1))
-                b <- ranges[[weapons_melee[weapons_melee$name == player$weapon, "range"]]]
+                b <- ranges[[get_player_range()]]
                 coords <- t(a + t(b)) # R by default add by cols so we transpose matrix to add to y,x y,x y,x not y,y y,y y,x x,x x,x
                 
                 viewport[coords][viewport[coords] == " "] <- "/"
@@ -1321,13 +1359,14 @@ library(tcltk)
         
         # Add default weapon
         weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Fists", damage = 0, range = 1, cooldown = 2, knockback_chance = 0)
-        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Sword", damage = 9, range = 2, cooldown = 4, knockback_chance = 15)
+        weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Sword", damage = 13, range = 2, cooldown = 4, knockback_chance = 15)
         weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Axe", damage = 20, range = 3, cooldown = 5, knockback_chance = 25)
         weapons_melee[nrow(weapons_melee) + 1, ] <- data.frame(name = "Hammer", damage = 20, range = 3, cooldown = 6, knockback_chance = 50)
 
         ranges <- list(matrix(c(0, 0), ncol = 2, byrow = TRUE),
                         matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0), ncol = 2, byrow = TRUE),
-                        matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 2, 0, 0, 2, -2, 0, 0, -2), ncol = 2, byrow = TRUE))
+                        matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 2, 0, 0, 2, -2, 0, 0, -2), ncol = 2, byrow = TRUE),
+                        matrix(c(0, 0, 0, 1, 0, -1, 1, 0, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 2, 0, 0, 2, -2, 0, 0, -2, 3, 0, 0, 3, -3, 0, 0, -3), ncol = 2, byrow = TRUE))
         #ranges <- list(list(c(0, 0)), list(c(0, 1), c(0, -1), c(1, 0), c(-1, 0)),
         #            list(c(1, 1), c(1, -1), c(-1, 1), c(-1, -1), c(2, 0), c(0, 2), c(-2, 0), c(0, -2)))
 
@@ -1366,7 +1405,8 @@ library(tcltk)
             awareness = 0,
             max_awareness = 100,
             atk = 15,
-            weapon = "Hammer",
+            weapon = "Sword",
+            weapon_mod = list("knockback_chance", 35),
             atk_cooldown = 0
         )
         b_print_player_hp <- TRUE
