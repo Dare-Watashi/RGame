@@ -22,3 +22,6 @@ cat("\033[2J\033[H\n\n\n\n\n") # Clear the screen and move the cursor to the top
 # ansi code for brown
 cat("\033[38;2;165;42;42m  This text is brown\033[0m")
 cat("\033[48;2;165;42;42m  This text is brown\033[0m")
+
+
+# Udało się zmienić urządzenie
