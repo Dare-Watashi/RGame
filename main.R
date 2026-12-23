@@ -860,7 +860,7 @@ library(tcltk)
         #)
         
         
-        COLOUR_PALETTE = c(
+        COLOUR_PALETTE <- c(
             "#" = "#",      # clear
             "##" = " ",     # clear
             " " = ".",      # clear
