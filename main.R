@@ -57,7 +57,6 @@ library(tcltk)
     }
 }
 
-
 { # ---FUNCTIONS---
 
     { # ---COLOUR FUNCTIONS---
@@ -81,26 +80,58 @@ library(tcltk)
         # We repeat that action for every cell that has number lower then 24, remembering that we do not overwrite cells that already have a number.
 
         unlock_adjacent_cells <- function(row, col) {
-            if(row > 1 && map_preview_matrix[row-1, col] == 25 && (runif(1) < 0.5 || !first_room_placed)) {
-                map_preview_matrix[row-1, col] <<- map_preview_matrix[row, col] + 1
-                unlock_adjacent_cells(row-1, col)
-                first_room_placed <<- TRUE
+            if(runif(1) < 0.3 || !b_first_room_placed) {
+                yx <- sample(list(c(-1, 0), c(1, 0), c(0, -1), c(0, 1)), 1)
+                if(row + yx[[1]][1] > 0 && row + yx[[1]][1] <= MAP_ROOM_COUNT_Y && col + yx[[1]][2] > 0 && col + yx[[1]][2] <= MAP_ROOM_COUNT_X) {
+                    if(map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] == 25) {
+                        map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] <<- map_preview_matrix[row, col] + 1
+                        unlock_adjacent_cells(row + yx[[1]][1], col + yx[[1]][2])
+                        b_first_room_placed <<- TRUE
+                    }
+                }
             }
-            if(row < MAP_ROOM_COUNT_Y && map_preview_matrix[row+1, col] == 25 && (runif(1) < 0.5 || !first_room_placed)) {
-                map_preview_matrix[row+1, col] <<- map_preview_matrix[row, col] + 1
-                unlock_adjacent_cells(row+1, col)
-                first_room_placed <<- TRUE
+            if(runif(1) < 0.3 || !b_first_room_placed) {
+                yx <- sample(list(c(-1, 0), c(1, 0), c(0, -1), c(0, 1)), 1)
+                if(row + yx[[1]][1] > 0 && row + yx[[1]][1] <= MAP_ROOM_COUNT_Y && col + yx[[1]][2] > 0 && col + yx[[1]][2] <= MAP_ROOM_COUNT_X) {
+                    if(map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] == 25) {
+                        map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] <<- map_preview_matrix[row, col] + 1
+                        unlock_adjacent_cells(row + yx[[1]][1], col + yx[[1]][2])
+                        b_first_room_placed <<- TRUE
+                    }
+                }
             }
-            if(col > 1 && map_preview_matrix[row, col-1] == 25 && (runif(1) < 0.5 || !first_room_placed)) {
-                map_preview_matrix[row, col-1] <<- map_preview_matrix[row, col] + 1
-                unlock_adjacent_cells(row, col-1)
-                first_room_placed <<- TRUE
+            if(runif(1) < 0.3 || !b_first_room_placed) {
+                yx <- sample(list(c(-1, 0), c(1, 0), c(0, -1), c(0, 1)), 1)
+                if(row + yx[[1]][1] > 0 && row + yx[[1]][1] <= MAP_ROOM_COUNT_Y && col + yx[[1]][2] > 0 && col + yx[[1]][2] <= MAP_ROOM_COUNT_X) {
+                    if(map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] == 25) {
+                        map_preview_matrix[row + yx[[1]][1], col + yx[[1]][2]] <<- map_preview_matrix[row, col] + 1
+                        unlock_adjacent_cells(row + yx[[1]][1], col + yx[[1]][2])
+                        b_first_room_placed <<- TRUE
+                    }
+                }
             }
-            if(col < MAP_ROOM_COUNT_X && map_preview_matrix[row, col+1] == 25 && (runif(1) < 0.5 || !first_room_placed)) {
-                map_preview_matrix[row, col+1] <<- map_preview_matrix[row, col] + 1
-                unlock_adjacent_cells(row, col+1)
-                first_room_placed <<- TRUE
-            }
+
+            # deprecated
+            #if(row > 1 && map_preview_matrix[row-1, col] == 25 && (runif(1) < 0.5 || !b_first_room_placed)) {
+            #    map_preview_matrix[row-1, col] <<- map_preview_matrix[row, col] + 1
+            #    unlock_adjacent_cells(row-1, col)
+            #    b_first_room_placed <<- TRUE
+            #}
+            #if(row < MAP_ROOM_COUNT_Y && map_preview_matrix[row+1, col] == 25 && (runif(1) < 0.5 || !b_first_room_placed)) {
+            #    map_preview_matrix[row+1, col] <<- map_preview_matrix[row, col] + 1
+            #    unlock_adjacent_cells(row+1, col)
+            #    b_first_room_placed <<- TRUE
+            #}
+            #if(col > 1 && map_preview_matrix[row, col-1] == 25 && (runif(1) < 0.5 || !b_first_room_placed)) {
+            #    map_preview_matrix[row, col-1] <<- map_preview_matrix[row, col] + 1
+            #    unlock_adjacent_cells(row, col-1)
+            #    b_first_room_placed <<- TRUE
+            #}
+            #if(col < MAP_ROOM_COUNT_X && map_preview_matrix[row, col+1] == 25 && (runif(1) < 0.5 || !b_first_room_placed)) {
+            #    map_preview_matrix[row, col+1] <<- map_preview_matrix[row, col] + 1
+            #    unlock_adjacent_cells(row, col+1)
+            #    b_first_room_placed <<- TRUE
+            #}
         }
 
         create_map_preview_matrix <- function() {
@@ -136,7 +167,8 @@ library(tcltk)
                             place_room( room_place_offset_y + (SINGLE_ROOM_H-1)*y, room_place_offset_x + (SINGLE_ROOM_W-1)*x, special_rooms_list[2][[1]])
                             player$y <<- room_place_offset_y + (SINGLE_ROOM_H-1)*y-2
                             player$x <<- room_place_offset_x + (SINGLE_ROOM_W-1)*x
-                        } else if(map_preview_matrix[y+1, x+1] == room_e) {
+                        }
+                        else if(map_preview_matrix[y+1, x+1] == room_e) {
                             place_room( room_place_offset_y + (SINGLE_ROOM_H-1)*y, room_place_offset_x + (SINGLE_ROOM_W-1)*x, special_rooms_list[1][[1]])
                         }
                         else{
@@ -233,14 +265,21 @@ library(tcltk)
         }
 
 
-        assemble_world_map <- function() {
+        assemble_world_map <- function(inc_level = TRUE) {
+            map_preview_matrix <<- matrix(25, nrow = MAP_ROOM_COUNT_Y, ncol = MAP_ROOM_COUNT_X)
+            b_first_room_placed <<- FALSE
+            world_map <<- matrix("##", nrow = MAP_ROOM_COUNT_Y*SINGLE_ROOM_H+OFFSET*2, ncol = MAP_ROOM_COUNT_X*SINGLE_ROOM_W+OFFSET*2) #█
+            enemies_map <<- matrix(0, nrow = nrow(world_map), ncol = ncol(world_map))
+
             create_map_preview_matrix()
             fill_world_with_rooms()
             place_doors(start_y, start_x)
             get_enemies_from_world_map()
             clear_unneeded_walls()
 
-            level_num <- level_num + 1
+            if(inc_level) {
+                level_num <<- level_num + 1
+            }
         }
         
     }
@@ -248,6 +287,15 @@ library(tcltk)
     { # ---INPUT FUNCTIONS---
         check_input <- function() {
             tcl("update", "idletasks") # Clear any pending events
+            
+            if(decision_text != "") {
+                switch(
+                    current_key,
+                    "y" = {accept_weapon()},
+                    "n" = {decline_weapon()}
+                )
+                return()
+            }
 
             # key events
             switch(
@@ -261,11 +309,9 @@ library(tcltk)
                 "up" = {perform_attack(-1, 0); current_key <<- " "},
                 "down" = {perform_attack(1, 0); current_key <<- " "},
                 "r" = {regen_hp()},
-                "q" = {running <<- FALSE},
+                "q" = {decision_text <<- "Are you sure you want to quit? (y/n): "; b_quit_game <<- TRUE},
                 "enter" = {debug_loop(); current_key <<- " "},
-                "i" = {get_player_weapon_data()},
-                "y" = {accept_weapon()},
-                "n" = {decline_weapon()}
+                "i" = {get_player_weapon_data()}
             )
             # current_key <<- " "
         }
@@ -369,6 +415,7 @@ library(tcltk)
                 if(is.na(enemies[i, "atk"])) next
                 if(enemies[i, "move_cooldown"] == 0) {
                     player$hp <<- player$hp - enemies[i, "atk"] - weapons_melee$damage[weapons_melee$name == enemies[i, "weapon"]]
+                    player$sanity <<- player$sanity - 10
                     if(runif(1, 0, 100) < weapons_melee[weapons_melee$name == enemies[i, "weapon"], "knockback_chance"]){
                         if(!(world_map[player$y + (player$y - enemies[i, "y"]), player$x + (player$x - enemies[i, "x"])] %in% COLLIDE_OBJECTS)) {
                             player$y <<- player$y + (player$y - enemies[i, "y"])
@@ -584,13 +631,13 @@ library(tcltk)
 
         check_game_over <- function() {
             if(player$hp <= 0) {
-                return("HP LOSS")
+                return("woke up because of HP LOSS")
             }
             if(player$sanity <= 0) {
-                return("SANITY LOSS")
+                return("died because of SANITY LOSS")
             }
             if(player$awareness >= 100) {
-                return("AWARENESS OVERLOAD")
+                return("woke up because of AWARENESS OVERLOAD")
             }
             return(FALSE)
         }
@@ -612,8 +659,8 @@ library(tcltk)
             return(hp_bar)
         }
         get_player_sanity_bar <- function() {
-            sanity_bar <- paste(player$sanity, "/", player$max_sanity, paste(rep(COLOUR_PALETTE["█s"], round(player$sanity/5)), collapse = ""), sep = "")
-            sanity_bar <- paste(sanity_bar, paste(rep(COLOUR_PALETTE["░s"], round(player$max_sanity/5 - player$sanity/5)), collapse = ""), sep = "")
+            sanity_bar <- paste(player$sanity, "/", player$max_sanity, paste(rep(COLOUR_PALETTE["█s"], round(player$sanity/50)), collapse = ""), sep = "")
+            sanity_bar <- paste(sanity_bar, paste(rep(COLOUR_PALETTE["░s"], round(player$max_sanity/50 - player$sanity/50)), collapse = ""), sep = "")
             return(sanity_bar)
         }
         get_player_awareness_bar <- function() {
@@ -760,16 +807,12 @@ library(tcltk)
 
         decisive_window <- function(viewport) {
             if(decision_text != "") {
-                viewport[2:3, 1:ncol(viewport)] <- decision_text
-            }
-            return(viewport)
-        }
+                viewport[OFFSET-3, 1:ncol(viewport)] <- rep("-", nchar(decision_text))
 
-        decisive_window <- function(viewport) {
-            print(decision_text)
-            if(decision_text != "") {
                 viewport[OFFSET-2, 1] <- decision_text
                 viewport[OFFSET-2, 2:ncol(viewport)] <- " "
+
+                viewport[OFFSET-1, 1:ncol(viewport)] <- rep("-", nchar(decision_text))
             }
             return(viewport)
         }
@@ -867,6 +910,7 @@ library(tcltk)
                 "show map" = {debug_show_map()},
                 "show rooms" = {debug_show_rooms()},
                 "add object" = {debug_add_object()},
+                "rebuild map" = {assemble_world_map()},
                 NULL
             )
         }
@@ -880,7 +924,7 @@ library(tcltk)
             debugging <<- TRUE
             while(debugging){
                 cat("Debug mode\n")
-                print("Available commands: quit, quit game, clear, set hp, set sn, set aw, show map, show rooms")
+                print("Available commands: quit, quit game, clear, set hp, set sn, set aw, show map, show rooms, rebuild map")
                 cmd <- readline(prompt="> ")
                 execute_command(cmd)
             }
@@ -897,6 +941,18 @@ library(tcltk)
             # hide cursour, clear the screen and place cursor at top-left
             cat("\033[?25l\033[2J\033[H")
 
+        }
+    }
+
+    quit_game <- function(){
+        while(TRUE){
+            if(current_key == "y"){
+                running <<- FALSE
+                break
+            }
+            if(current_key == "n"){
+                break
+            }
         }
     }
 
@@ -953,7 +1009,12 @@ library(tcltk)
             if(!is.logical(game_over)) {
                 running <- FALSE
                 cat("\033[2J\033[H")
-                cat(paste0("Game Over! You died of ", game_over, "\n"))
+                cat(paste0("Game Over! You ", game_over, "\n"))
+            }
+
+            if(b_quit_game){
+                b_quit_game <<- FALSE
+                quit_game()
             }
         }
     }
@@ -962,6 +1023,7 @@ library(tcltk)
 { # ---GLOBAL DATA---
     { # ---GAME STATE---
         running <- TRUE
+        b_quit_game <- FALSE
         debugging <- FALSE
 
         current_key <- ""
@@ -1022,9 +1084,6 @@ library(tcltk)
             "a" = "\033[38;2;255;255;0ma\033[0m",       # yellow
             "A" = "\033[38;2;255;255;0mA\033[0m",       # yellow
             "w" = "\033[38;2;255;255;0mw\033[0m",       # yellow
-            "a" = "\033[38;2;255;255;0ma\033[0m",       # yellow
-            "A" = "\033[38;2;255;255;0mA\033[0m",       # yellow
-            "w" = "\033[38;2;255;255;0mw\033[0m",       # yellow
             "1" = "1",
             "2" = "2",
             "3" = "3",
@@ -1052,7 +1111,7 @@ library(tcltk)
             map_preview_matrix <- matrix(25, nrow = MAP_ROOM_COUNT_Y, ncol = MAP_ROOM_COUNT_X)
             start_y <- 0
             start_x <- 0
-            first_room_placed <- FALSE
+            b_first_room_placed <- FALSE
             level_num <- 0
         }
 
@@ -1887,8 +1946,8 @@ library(tcltk)
             x = SINGLE_ROOM_W * start_x + OFFSET + SINGLE_ROOM_W/2,
             hp = 100,
             max_hp = 100,
-            sanity = 100,
-            max_sanity = 100,
+            sanity = 1000,
+            max_sanity = 1000,
             awareness = 0,
             max_awareness = 100,
             atk = 15,
