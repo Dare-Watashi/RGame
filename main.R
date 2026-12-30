@@ -3,47 +3,60 @@ library(tcltk)
 # Ctrl+shift+[ to fold all brackets
 # Ctrl+shift+] to unfold all brackets
 
+#lapply(tcl("winfo", "children", "."), function(w) try(tcl("destroy", w)))
 
 { # ---TCLTK AND KEY BINDINGS
-    current_key <- ""
-    CONTROLLER <- tktoplevel()                                                          # Create a window to capture key presses
-    tkwm.geometry(CONTROLLER, "1x1+-2000+-2000")                                        # Move it off screen
-    tkwm.title(CONTROLLER, "Key press reader")                                          # Set the title
-    tkwm.overrideredirect(CONTROLLER, TRUE)                                             # Remove the window decorations
-    tkwm.deiconify(CONTROLLER)                                                          # Deiconify the window
-    tkraise(CONTROLLER)                                                                 # Raise the window
-    tkfocus("-force", CONTROLLER)                                                       # Force focus on the window
-    
-    # We activate keys on held down and additionally remove them on lifting finger
-    tkbind(CONTROLLER, "<KeyPress-w>", function(){ current_key <<-"w"})                 # Bind the 'w' key to set current_key to "w"
-    tkbind(CONTROLLER, "<KeyPress-a>", function(){ current_key <<-"a"})                 # Bind the 'a' key to set current_key to "a"
-    tkbind(CONTROLLER, "<KeyPress-s>", function(){ current_key <<-"s"})                 # Bind the 's' key to set current_key to "s"
-    tkbind(CONTROLLER, "<KeyPress-d>", function(){ current_key <<-"d"})                 # Bind the 'd' key to set current_key to "d"
-    tkbind(CONTROLLER, "<KeyPress-q>", function(){ current_key <<-"q"})                 # Bind the 'q' key to set current_key to "q"
-    tkbind(CONTROLLER, "<KeyPress-Left>", function(){ current_key <<-"left"})           # Bind the left arrow key to set current_key to "left"
-    tkbind(CONTROLLER, "<KeyPress-Right>", function(){ current_key <<-"right"})         # Bind the right arrow key to set current_key to "right"
-    tkbind(CONTROLLER, "<KeyPress-Up>", function(){ current_key <<-"up"})               # Bind the up arrow key to set current_key to "up"
-    tkbind(CONTROLLER, "<KeyPress-Down>", function(){ current_key <<-"down"})           # Bind the down arrow key to set current_key to "down"
-    tkbind(CONTROLLER, "<KeyPress-p>", function(){ current_key <<-"p"})                 # Bind the 'p' key to set current_key to "p"
-    tkbind(CONTROLLER, "<KeyPress-r>", function(){ current_key <<-"r"})                 # Bind the 'r' key to set current_key to "r"
-    tkbind(CONTROLLER, "<KeyPress-Return>", function(){ current_key <<-"enter"})        # Bind the 'r' key to set current_key to "r"
-    tkbind(CONTROLLER, "<KeyPress-i>", function(){ current_key <<-"i"})                 # Bind the 'i' key to set current_key to "i"
+    tcltk_init <- function(){
+        CONTROLLER <- tktoplevel()                                                          # Create a window to capture key presses
+        #tkwm.geometry(CONTROLLER, "1x1+-2000+-2000")                                        # Move it off screen
+        tkwm.title(CONTROLLER, "Key press reader")                                          # Set the title
+        #tkwm.overrideredirect(CONTROLLER, TRUE)                                             # Remove the window decorations
+        #tkwm.deiconify(CONTROLLER)                                                          # Deiconify the window
+        tkraise(CONTROLLER)                                                                 # Raise the window
+        tkfocus("-force", CONTROLLER)                                                       # Force focus on the window
+        tcl("update", "idletasks")   # let the WM map the window first
+        tkraise(CONTROLLER)
+        tkfocus("-force", CONTROLLER)
+        tkgrab(CONTROLLER)           # force all keyboard events to this widget
 
-    # clearing
-    tkbind(CONTROLLER, "<KeyRelease-w>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-a>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-s>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-d>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-q>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-Left>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-Right>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-Up>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-Down>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-p>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-r>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-Return>", function(){ current_key <<- " "})
-    tkbind(CONTROLLER, "<KeyRelease-i>", function(){ current_key <<- " "})
+        # We activate keys on held down and additionally remove them on lifting finger
+        tkbind(CONTROLLER, "<KeyPress-w>", function(){ current_key <<-"w"})                 # Bind the 'w' key to set current_key to "w"
+        tkbind(CONTROLLER, "<KeyPress-a>", function(){ current_key <<-"a"})                 # Bind the 'a' key to set current_key to "a"
+        tkbind(CONTROLLER, "<KeyPress-s>", function(){ current_key <<-"s"})                 # Bind the 's' key to set current_key to "s"
+        tkbind(CONTROLLER, "<KeyPress-d>", function(){ current_key <<-"d"})                 # Bind the 'd' key to set current_key to "d"
+        tkbind(CONTROLLER, "<KeyPress-q>", function(){ current_key <<-"q"})                 # Bind the 'q' key to set current_key to "q"
+        tkbind(CONTROLLER, "<KeyPress-Left>", function(){ current_key <<-"left"})           # Bind the left arrow key to set current_key to "left"
+        tkbind(CONTROLLER, "<KeyPress-Right>", function(){ current_key <<-"right"})         # Bind the right arrow key to set current_key to "right"
+        tkbind(CONTROLLER, "<KeyPress-Up>", function(){ current_key <<-"up"})               # Bind the up arrow key to set current_key to "up"
+        tkbind(CONTROLLER, "<KeyPress-Down>", function(){ current_key <<-"down"})           # Bind the down arrow key to set current_key to "down"
+        tkbind(CONTROLLER, "<KeyPress-p>", function(){ current_key <<-"p"})                 # Bind the 'p' key to set current_key to "p"
+        tkbind(CONTROLLER, "<KeyPress-r>", function(){ current_key <<-"r"})                 # Bind the 'r' key to set current_key to "r"
+        tkbind(CONTROLLER, "<KeyPress-Return>", function(){ current_key <<-"enter"})        # Bind the 'r' key to set current_key to "r"
+        tkbind(CONTROLLER, "<KeyPress-i>", function(){ current_key <<-"i"})                 # Bind the 'i' key to set current_key to "i"
+        tkbind(CONTROLLER, "<KeyPress-y>", function(){ current_key <<-"y"})                 # Bind the 'y' key to set current_key to "y"
+        tkbind(CONTROLLER, "<KeyPress-n>", function(){ current_key <<-"n"})                 # Bind the 'n' key to set current_key to "n"
+
+        # clearing
+        tkbind(CONTROLLER, "<KeyRelease-w>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-a>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-s>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-d>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-q>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-Left>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-Right>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-Up>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-Down>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-p>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-r>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-Return>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-i>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-y>", function(){ current_key <<- " "})
+        tkbind(CONTROLLER, "<KeyRelease-n>", function(){ current_key <<- " "})
+
+        return(CONTROLLER)
+    }
 }
+
 
 { # ---FUNCTIONS---
 
@@ -226,6 +239,8 @@ library(tcltk)
             place_doors(start_y, start_x)
             get_enemies_from_world_map()
             clear_unneeded_walls()
+
+            level_num <- level_num + 1
         }
         
     }
@@ -248,7 +263,9 @@ library(tcltk)
                 "r" = {regen_hp()},
                 "q" = {running <<- FALSE},
                 "enter" = {debug_loop(); current_key <<- " "},
-                "i" = {get_player_weapon_data()}
+                "i" = {get_player_weapon_data()},
+                "y" = {accept_weapon()},
+                "n" = {decline_weapon()}
             )
             # current_key <<- " "
         }
@@ -353,9 +370,10 @@ library(tcltk)
                 if(enemies[i, "move_cooldown"] == 0) {
                     player$hp <<- player$hp - enemies[i, "atk"] - weapons_melee$damage[weapons_melee$name == enemies[i, "weapon"]]
                     if(runif(1, 0, 100) < weapons_melee[weapons_melee$name == enemies[i, "weapon"], "knockback_chance"]){
-                        player$y <<- player$y + (player$y - enemies[i, "y"])
-                        player$x <<- player$x + (player$x - enemies[i, "x"])
-
+                        if(!(world_map[player$y + (player$y - enemies[i, "y"]), player$x + (player$x - enemies[i, "x"])] %in% COLLIDE_OBJECTS)) {
+                            player$y <<- player$y + (player$y - enemies[i, "y"])
+                            player$x <<- player$x + (player$x - enemies[i, "x"])
+                        }
                     }
                     
                     b_print_player_hp <<- TRUE
@@ -440,9 +458,9 @@ library(tcltk)
 
             get_player_weapon_dmg <- function() {
                 if(player$weapon_mod[[1]] == "dmg"){
-                    return(weapons_melee[weapons_melee$name == player$weapon, "damage"] * player$weapon_mod[[2]])
+                    return(player$weapon_dmg * player$weapon_mod[[2]])
                 }
-                return(weapons_melee[weapons_melee$name == player$weapon, "damage"])
+                return(player$weapon_dmg)
             }
 
             get_player_weapon_knockback <- function() {
@@ -493,10 +511,33 @@ library(tcltk)
 
         weaponise_or_awerenessise <- function(){
             # "{random weapon name} of {atk} with {random mod} - y/n" 
-            weapon_name <- choose(weapons_melee[weapons_melee$name, ])
-            new_atk <- (weapons_melee[weapons_melee$name == weapon_name, "damage"] + level_num) * random(0.6, 1.4)
-            #new_mod <- 
-            decision_text <<- paste(weapon_name, " of ", new_atk, " with ", new_mod, " - y/n")
+            new_weapon_name <- sample(c(weapons_melee[, "name"]), 1)
+            new_atk <- (weapons_melee[weapons_melee$name == new_weapon_name, "damage"] + level_num) * runif(1, 0.6, 1.4)
+            new_mod <- sample(c("cd", "offset", "range", "dmg", "knockback chance"), 1)
+            if(new_mod == "cd"){
+                new_mod_value <- round(runif(1, 0.5, 1.5), 1)
+            }
+            else if(new_mod == "offset"){
+                new_mod_value <- list(round(runif(1, -2, 2)), round(runif(1, -2, 2)))
+            }
+            else if(new_mod == "range"){    
+                new_mod_value <- sample(c(-1, 1), 1)
+            }
+            else if(new_mod == "dmg"){
+                new_mod_value <- round(runif(1, 0.5, 1.5), 1)
+            }
+            else if(new_mod == "knockback chance"){
+                new_mod_value <- round(runif(1, 5, 50), 1)
+            }
+
+            new_weapon <<- list(
+                name = new_weapon_name,
+                atk = round(new_atk, 1),
+                mod = new_mod,
+                mod_value = new_mod_value
+            )
+
+            decision_text <<- paste(new_weapon_name, " of ", round(new_atk, 1), " with ", new_mod, "[", paste(unlist(new_mod_value), collapse = ", "), "] - y/n")
         }
 
         check_collect_loot <- function(){
@@ -516,11 +557,29 @@ library(tcltk)
                 world_map[player$y, player$x] <<- " "
                 b_print_player_awareness <<- TRUE
             }
-            else if(world_map[player$y, player$x] == "w"){
-                weaponise_or_awerenessise()
-                world_map[player$y, player$x] <<- " "
-                b_print_player_awareness <<- TRUE
-            }
+        }
+        
+        accept_weapon <- function(){
+            if(decision_text == "") return()
+            
+            player$weapon <<- new_weapon$name
+            player$weapon_dmg <<- new_weapon$atk
+            player$weapon_mod <<- list(new_weapon$mod, new_weapon$mod_value)
+            new_weapon <<- NULL
+            decision_text <<- ""
+
+            clear_screen <<- TRUE
+            b_print_player_weapon <<- TRUE
+        }
+
+        decline_weapon <- function(){
+            if(decision_text == "") return()
+            
+            new_weapon <<- NULL
+            decision_text <<- ""
+            player$awareness <<- player$awareness + 15
+            b_print_player_awareness <<- TRUE
+            clear_screen <<- TRUE
         }
 
         check_game_over <- function() {
@@ -567,7 +626,7 @@ library(tcltk)
         get_player_weapon_data <- function(){
             weapon <- weapons_melee[weapons_melee$name == player$weapon, ]
             cat("\033[H\n\033[70Cweapon: ", weapon$name, "\n")
-            cat("\033[70Cdamage: ", weapon$damage, (if(player$weapon_mod[[1]]=="dmg") (paste("[+", weapon$damage * player$weapon_mod[[2]] - weapon$damage, "]", sep="")) else ""), "+player's atk: ", player$atk, "\n")
+            cat("\033[70Cdamage: ", player$weapon_dmg, (if(player$weapon_mod[[1]]=="dmg") (paste("[+", player$weapon_dmg * player$weapon_mod[[2]] - player$weapon_dmg, "]", sep="")) else ""), "+player's atk: ", player$atk, "\n")
             cat("\033[70Crange: ", weapon$range, "\n")
             cat("\033[70Ccooldown: ", weapon$cooldown, "\n")
             cat("\033[70Cknockback: ", weapon$knockback, "\n")
@@ -707,8 +766,10 @@ library(tcltk)
         }
 
         decisive_window <- function(viewport) {
+            print(decision_text)
             if(decision_text != "") {
-                viewport[2:3, 1:ncol(viewport)] <- decision_text
+                viewport[OFFSET-2, 1] <- decision_text
+                viewport[OFFSET-2, 2:ncol(viewport)] <- " "
             }
             return(viewport)
         }
@@ -813,7 +874,8 @@ library(tcltk)
         debug_loop <- function(){
             # clear screen, show cursor and return to top left courner
             cat("\033[2J\033[?25h\033[H")
-            bringToTop(which = -1) # moves console to focus
+
+            tkdestroy(CONTROLLER)
 
             debugging <<- TRUE
             while(debugging){
@@ -828,6 +890,7 @@ library(tcltk)
             b_print_player_sanity <<- TRUE
             b_print_player_awareness <<- TRUE
             
+            CONTROLLER <<- tcltk_init()
             # refocus on tlck window
             tkfocus("-force", CONTROLLER)           # Force focus on the window
 
@@ -900,7 +963,11 @@ library(tcltk)
     { # ---GAME STATE---
         running <- TRUE
         debugging <- FALSE
-        TARGET_TICK_TIME <- 0.05
+
+        current_key <- ""
+        CONTROLLER <- tcltk_init()
+
+        TARGET_TICK_TIME <- 0.1
         start_debug_time <- Sys.time()
         end_debug_time <- Sys.time()
         max_time <- 0
@@ -986,6 +1053,7 @@ library(tcltk)
             start_y <- 0
             start_x <- 0
             first_room_placed <- FALSE
+            level_num <- 0
         }
 
         { # world_map and rooms_selection_list
@@ -1705,7 +1773,7 @@ library(tcltk)
                         .................../
                         .................../
                         .................../
-                        .........x........./
+                        .........w........./
                         .................../
                         .................../
                         ......#.....#....../
@@ -1825,6 +1893,7 @@ library(tcltk)
             max_awareness = 100,
             atk = 15,
             weapon = "Sword",
+            weapon_dmg = 13,
             weapon_mod = list("knockback_chance", 35),
             atk_cooldown = 0
         )
@@ -1836,9 +1905,15 @@ library(tcltk)
 
         sword_visibility <- FALSE
         sword_slash <- c(0, 0)
+        
+        new_weapon <- NULL
     }
 }
 
 
 
 main_loop()
+try({
+    cat("\033[?25h\033[0m")
+    tkdestroy(CONTROLLER)
+})
